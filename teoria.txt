@@ -1,0 +1,376 @@
+Часть 2: Как подключиться к БД
+
+import mysql.connector
+
+# Подключаемся к базе данных
+connection = mysql.connector.connect(
+    host="193.233.51.21",      # Адрес сервера
+    user="MihailUruvaev",       # Твой логин
+    password="твой_пароль",     # Твой пароль
+    database="MihailUruvaevDB"  # Имя базы данных
+)
+
+print("Подключено!")
+
+# Закрываем соединение
+connection.close()
+
+
+mysql.connector.connect() — создаёт соединение с БД
+host, user, password, database — параметры подключения
+connection.close() — закрывает соединение (важно!)
+
+
+
+
+
+
+
+
+
+
+
+Часть 3: Как выполнить SELECT
+
+import mysql.connector
+
+connection = mysql.connector.connect(
+    host="193.233.51.21",
+    user="MihailUruvaev",
+    password="твой_пароль",
+    database="MihailUruvaevDB"
+)
+
+# Создаём курсор — это объект для выполнения запросов
+cursor = connection.cursor()
+
+# Выполняем SQL-запрос
+cursor.execute("SELECT id, username, email FROM users")
+
+# Получаем результаты
+rows = cursor.fetchall()  # Все строки
+
+# Выводим результаты
+for row in rows:
+    print(f"ID: {row[0]}, Username: {row[1]}, Email: {row[2]}")
+
+# Закрываем курсор и соединение
+cursor.close()
+connection.close()
+
+
+cursor = connection.cursor() — создаём "курсор" (инструмент для выполнения запросов)
+cursor.execute(...) — выполняем SQL-запрос
+cursor.fetchall() — получаем все строки результата
+row[0], row[1], row[2] — обращаемся к колонкам по индексу (0, 1, 2...)
+
+
+
+
+
+
+
+
+
+
+
+Более удобный способ: именованные колонки
+
+# Создаём курсор с именованными колонками
+cursor = connection.cursor(dictionary=True)
+
+cursor.execute("SELECT id, username, email FROM users")
+rows = cursor.fetchall()
+
+for row in rows:
+    print(f"ID: {row['id']}, Username: {row['username']}, Email: {row['email']}")
+
+
+Теперь можно обращаться к колонкам по имени: row['username'] вместо row[1].
+
+
+
+
+
+
+
+
+
+
+
+
+Часть 4: Как выполнить INSERT
+
+cursor = connection.cursor()
+
+# SQL-запрос с плейсхолдерами (%s)
+sql = """
+INSERT INTO users (username, email, password_hash)
+VALUES (%s, %s, %s)
+"""
+
+# Данные для вставки
+user_data = ("ivan", "ivan@mail.ru", "hashed_password_123")
+
+# Выполняем запрос
+cursor.execute(sql, user_data)
+
+# ВАЖНО: сохраняем изменения!
+connection.commit()
+
+print(f"Добавлен пользователь с ID: {cursor.lastrowid}")
+
+cursor.close()
+connection.close()
+
+
+%s — это плейсхолдеры (места для подстановки данных)
+cursor.execute(sql, user_data) — подставляем данные в плейсхолдеры
+connection.commit() — обязательно! Сохраняем изменения в БД
+cursor.lastrowid — ID последней вставленной строки
+
+
+
+
+
+
+
+
+
+
+
+
+Почему %s, а не f-строки?
+Неправильно (уязвимо к SQL-инъекциям):
+
+username = "ivan"
+sql = f"INSERT INTO users (username) VALUES ('{username}')"
+cursor.execute(sql)
+
+
+Если username = "'; DROP TABLE users; --", то выполнится:
+INSERT INTO users (username) VALUES (''; DROP TABLE users; --')
+Таблица удалена
+
+Правильно (параметризованный запрос):
+
+sql = "INSERT INTO users (username) VALUES (%s)"
+cursor.execute(sql, (username,))
+
+Библиотека сама экранирует специальные символы. Безопасно
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+🔄 Часть 5: Как выполнить UPDATE и DELETE
+
+UPDATE (обновление)
+sql = """
+UPDATE users
+SET email = %s
+WHERE username = %s
+"""
+
+cursor.execute(sql, ("new_email@mail.ru", "ivan"))
+connection.commit()
+
+print(f"Обновлено строк: {cursor.rowcount}")
+
+
+
+DELETE (удаление)
+
+sql = "DELETE FROM users WHERE username = %s"
+cursor.execute(sql, ("ivan",))
+connection.commit()
+
+print(f"Удалено строк: {cursor.rowcount}")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Часть 6: Что такое транзакции
+
+Проблема
+Представь: ты создаёшь маршрут с 5 точками. Добавил маршрут, добавил 3 точки, и... ошибка! Что делать?
+Без транзакции: в базе останется маршрут с 3 точками (неполные данные)
+С транзакцией: либо добавится всё (маршрут + 5 точек), либо ничего
+Решение: транзакции
+
+
+try:
+    # Начинаем транзакцию
+    connection.start_transaction()
+
+    # 1. Создаём маршрут
+    cursor.execute(
+        "INSERT INTO routes (user_id, city, title) VALUES (%s, %s, %s)",
+        (1, "Москва", "Прогулка по центру")
+    )
+    route_id = cursor.lastrowid
+
+    # 2. Добавляем точки
+    cursor.execute(
+        "INSERT INTO route_points (route_id, order_number, name) VALUES (%s, %s, %s)",
+        (route_id, 1, "Вокзальная площадь")
+    )
+    cursor.execute(
+        "INSERT INTO route_points (route_id, order_number, name) VALUES (%s, %s, %s)",
+        (route_id, 2, "Улица Пушкина")
+    )
+
+    # Если всё прошло успешно — сохраняем
+    connection.commit()
+    print("Маршрут создан!")
+
+except Exception as e:
+    # Если произошла ошибка — отменяем всё
+    connection.rollback()
+    print(f"Ошибка: {e}")
+
+finally:
+    cursor.close()
+    connection.close()
+
+
+
+start_transaction() — начинаем транзакцию
+commit() — сохраняем все изменения
+rollback() — отменяем все изменения (если ошибка)
+finally — всегда закрываем соединение (даже если была ошибка)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Часть 7: Что такое пул соединений (простыми словами)
+
+Проблема
+Когда 10 пользователей одновременно заходят на сайт, каждый запрос к БД создаёт новое соединение.
+Создание соединения — медленная операция (~100 мс). Если 100 пользователей зайдут одновременно —
+сервер "ляжет".
+Решение: пул соединений
+Пул — это "бассейн" готовых соединений. Вместо создания нового соединения каждый раз,
+мы берём готовое из пула, используем, и возвращаем обратно.
+
+from mysql.connector import pooling
+
+# Создаём пул из 5 соединений
+connection_pool = pooling.MySQLConnectionPool(
+    pool_name="excursions_pool",
+    pool_size=5,              # Максимум 5 одновременных соединений
+    host="193.233.51.21",
+    user="MihailUruvaev",
+    password="твой_пароль",
+    database="MihailUruvaevDB"
+)
+
+# Берём соединение из пула
+connection = connection_pool.get_connection()
+
+try:
+    cursor = connection.cursor()
+    cursor.execute("SELECT * FROM users")
+    rows = cursor.fetchall()
+
+    for row in rows:
+        print(row)
+
+finally:
+    # Возвращаем соединение в пул (не закрываем!)
+    connection.close()
+
+
+pooling.MySQLConnectionPool(...) — создаём пул из 5 соединений
+connection_pool.get_connection() — берём соединение из пула
+connection.close() — не закрывает соединение, а возвращает его в пул
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Часть 8: Что такое миграции (простыми словами)
+
+Проблема
+Ты создал базу данных. Через месяц нужно добавить новое поле rating в таблицу routes. Как это сделать?
+Вариант 1: Вручную выполнить ALTER TABLE на сервере (забыл — получил ошибку)
+Вариант 2: Использовать миграции (автоматически)
+Что такое миграция?
+Миграция — это файл с SQL-командами, который описывает изменение схемы БД.
+
+Пример миграции: 001_add_rating_to_routes.sql
+ALTER TABLE routes ADD COLUMN rating FLOAT DEFAULT 0.0;
+
+Пример отката миграции: 001_rollback.sql
+ALTER TABLE routes DROP COLUMN rating;
+
+Инструменты для миграций
+Alembic (для Python + SQLAlchemy)
+Flyway (универсальный, работает с любым языком)
+Вручную (для учебных проектов — нормально)
+Для твоего задания можно использовать вручную — просто создай папку migrations/ и храни там SQL-файлы.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+IntegrityError — защита от гонки данных
+🧠 Что такое IntegrityError
+IntegrityError — это класс ошибок MySQL, который возникает, когда нарушается целостность данных в базе.
+ Чаще всего это:
+Дубликат уникального поля (UNIQUE constraint)
+Нарушение внешнего ключа (FOREIGN KEY constraint)
+Попытка вставить NULL в поле NOT NULL
+В твоём случае — это попытка вставить пользователя с уже существующим логином или email.
+
+

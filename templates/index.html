@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Главная - Экскурсовод{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1>Маршруты</h1>
+    </div>
+    <div class="col-md-4">
+        <form action="{{ url_for('search') }}" method="get" class="d-flex">
+            <input type="text" name="q" class="form-control me-2" placeholder="Поиск по описанию...">
+            <input type="text" name="city" class="form-control me-2" placeholder="Город...">
+            <button type="submit" class="btn btn-primary">Найти</button>
+        </form>
+    </div>
+</div>
+
+{% if routes %}
+    <div class="row">
+        {% for route in routes %}
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">{{ route.title }}</h5>
+                    <h6 class="card-subtitle mb-2 text-muted">📍 {{ route.city }}</h6>
+                    <p class="card-text">{{ route.description }}</p>
+                    <a href="{{ url_for('view_route', route_id=route.id) }}" class="btn btn-primary">
+                        Подробнее
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        Маршрутов пока нет. <a href="{{ url_for('create_route') }}">Создайте первый!</a>
+    </div>
+{% endif %}
+{% endblock %}

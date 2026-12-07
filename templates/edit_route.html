@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Редактировать маршрут - Экскурсовод{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>Редактировать маршрут</h3>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Название маршрута</label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               value="{{ route.title }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="city" class="form-label">Город</label>
+                        <input type="text" class="form-control" id="city" name="city" 
+                               value="{{ route.city }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Краткое описание</label>
+                        <textarea class="form-control" id="description" name="description" 
+                                  rows="4" required>{{ route.short_description }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+                    <a href="{{ url_for('view_route', route_id=route.id) }}" class="btn btn-secondary">Отмена</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

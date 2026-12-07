@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Добавить точку - Экскурсовод{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>Добавить точку к маршруту "{{ route.title }}"</h3>
+                <p class="text-muted mb-0">📍 {{ route.city }}</p>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Название точки</label>
+                        <input type="text" class="form-control" id="name" name="name" 
+                               placeholder="Например: Вокзальная площадь" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Описание точки</label>
+                        <textarea class="form-control" id="description" name="description" 
+                                  rows="4" placeholder="Что здесь интересного..." required></textarea>
+                    </div>
+                    <div class="alert alert-info">
+                        Порядок точки будет определён автоматически.
+                        После добавления можно будет прикрепить фото и текст.
+                    </div>
+                    <button type="submit" class="btn btn-primary">Добавить точку</button>
+                    <a href="{{ url_for('view_route', route_id=route.id) }}" class="btn btn-secondary">Отмена</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

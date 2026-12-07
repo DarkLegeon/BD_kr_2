@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Добавить текст - Экскурсовод{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>Добавить текст к точке "{{ point.name }}"</h3>
+                <p class="text-muted mb-0">Точка №{{ point.order_number }} маршрута</p>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="content" class="form-label">Текстовое описание</label>
+                        <textarea class="form-control" id="content" name="content" 
+                                  rows="6" 
+                                  placeholder="Историческая справка, интересный факт, описание..." 
+                                  required></textarea>
+                        <div class="form-text">
+                            Этот текст будет отображаться под точкой маршрута.
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Добавить текст</button>
+                    <a href="{{ url_for('view_route', route_id=point.route_id) }}" 
+                       class="btn btn-secondary">Отмена</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

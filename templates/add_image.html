@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Добавить фото - Экскурсовод{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>Добавить фото к точке "{{ point.name }}"</h3>
+                <p class="text-muted mb-0">Точка №{{ point.order_number }} маршрута</p>
+            </div>
+            <div class="card-body">
+                <!-- ВАЖНО: enctype="multipart/form-data" нужен для загрузки файлов! -->
+                <form method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="image" class="form-label">Выберите фото</label>
+                        <input type="file" class="form-control" id="image" name="image" 
+                               accept="image/png, image/jpeg, image/gif, image/webp" required>
+                        <div class="form-text">
+                            Допустимые форматы: PNG, JPG, JPEG, GIF, WEBP.
+                            Максимальный размер зависит от настроек сервера.
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Загрузить фото</button>
+                    <a href="{{ url_for('view_route', route_id=point.route_id) }}" 
+                       class="btn btn-secondary">Отмена</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

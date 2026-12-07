@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Создать маршрут - Экскурсовод{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>Создать новый маршрут</h3>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Название маршрута</label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               placeholder="Например: Прогулка по центру Москвы" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="city" class="form-label">Город</label>
+                        <input type="text" class="form-control" id="city" name="city" 
+                               placeholder="Например: Москва" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Краткое описание</label>
+                        <textarea class="form-control" id="description" name="description" 
+                                  rows="3" placeholder="Опишите маршрут в двух словах..." required></textarea>
+                    </div>
+                    
+                    <!-- Здесь потом добавим динамическое добавление точек -->
+                    <div class="mb-3">
+                        <label class="form-label">Точки маршрута</label>
+                        <div class="alert alert-info">
+                            Точки маршрута можно будет добавлять после создания основного маршрута.
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">Создать маршрут</button>
+                    <a href="{{ url_for('index') }}" class="btn btn-secondary">Отмена</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

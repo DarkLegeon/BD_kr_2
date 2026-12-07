@@ -1,0 +1,31 @@
+# Виртуальное окружение Python
+.venv/
+venv/
+env/
+
+# Загруженные пользователями файлы
+static/uploads/
+
+# Байт-код Python и кэш
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Настройки IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Тесты и покрытие кода
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# Логи и временные файлы
+*.log
+*.tmp

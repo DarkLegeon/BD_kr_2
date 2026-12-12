@@ -17,12 +17,14 @@ def check_username_exist(username):
     cursor = None
     try:
         cursor = connection.cursor()
-        sql = "SELECT id FROM users WHERE username = %s"
-        cursor.execute(sql, (username,))
+        sql = """
+            SELECT id FROM users
+            WHERE username = %(username)s
+        """
+        cursor.execute(sql, {"username": username})
 
         return cursor.fetchone() is not None
     finally:
-        # Закрытие соединений
         if cursor:
             cursor.close()
         close_connection(connection)
@@ -38,12 +40,14 @@ def check_email_exist(email):
     cursor = None
     try:
         cursor = connection.cursor()
-        sql = "SELECT id FROM users WHERE email = %s"
-        cursor.execute(sql, (email,))
+        sql = """
+            SELECT id FROM users
+            WHERE email = %(email)s
+        """
+        cursor.execute(sql, {"email": email})
 
         return cursor.fetchone() is not None
     finally:
-        # Закрытие соединений
         if cursor:
             cursor.close()
         close_connection(connection)
@@ -72,8 +76,15 @@ def register_user(username, email, password):
 
         password_hash = hash_password(password)
 
-        sql = "INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s)"
-        cursor.execute(sql, (username, email, password_hash))
+        sql = """
+            INSERT INTO users (username, email, password_hash)
+            VALUES (%(username)s, %(email)s, %(password_hash)s)
+        """
+        cursor.execute(sql, {
+            "username": username,
+            "email": email,
+            "password_hash": password_hash
+        })
 
         connection.commit()
         return cursor.lastrowid  # возвращаем ID нового пользователя
@@ -87,7 +98,6 @@ def register_user(username, email, password):
         return None
 
     finally:
-        # Закрытие соединений
         if cursor:
             cursor.close()
         close_connection(connection)
@@ -106,8 +116,11 @@ def login_user(username, password):
     try:
         cursor = connection.cursor(dictionary=True)
 
-        sql = "SELECT id, password_hash FROM users WHERE username = %s"
-        cursor.execute(sql, (username,))
+        sql = """
+            SELECT id, password_hash FROM users
+            WHERE username = %(username)s
+        """
+        cursor.execute(sql, {"username": username})
         user = cursor.fetchone()
 
         if user is None:
@@ -123,7 +136,6 @@ def login_user(username, password):
         return None
 
     finally:
-        # Закрытие соединений
         if cursor:
             cursor.close()
         close_connection(connection)
@@ -140,8 +152,11 @@ def get_user(user_id):
     try:
         cursor = connection.cursor(dictionary=True)
 
-        sql = "SELECT id, username, email, created_at FROM users WHERE id = %s"
-        cursor.execute(sql, (user_id,))
+        sql = """
+            SELECT id, username, email, created_at FROM users
+            WHERE id = %(user_id)s
+        """
+        cursor.execute(sql, {"user_id": user_id})
         user = cursor.fetchone()
 
         return user
@@ -167,8 +182,11 @@ def get_user_by_username(username):
     try:
         cursor = connection.cursor(dictionary=True)
 
-        sql = "SELECT id, username, email, created_at FROM users WHERE username = %s"
-        cursor.execute(sql, (username,))
+        sql = """
+            SELECT id, username, email, created_at FROM users
+            WHERE username = %(username)s
+        """
+        cursor.execute(sql, {"username": username})
         user = cursor.fetchone()
 
         return user

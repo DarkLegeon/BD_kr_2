@@ -4,7 +4,11 @@ from db.connection import get_connection, close_connection
 from db.users import login_user, register_user
 from db.routes import search_routes, get_route_full, create_routes, get_all_routes, get_route, delete_route, get_route_owner, update_route_full
 from db.points import add_point, get_points, get_point, delete_point, update_point, update_point_full
-from db.media import add_media, get_point_media, delete_media, update_media_content
+from db.media import add_media, get_point_media, delete_media, update_media_content, add_media_transaction
+from db.participants import (
+    join_route, leave_route, is_user_joined,
+    get_user_participations, get_route_participants, get_participant_count
+)
 import os
 import uuid
 from werkzeug.utils import secure_filename
@@ -121,10 +125,22 @@ def create_route():
 @app.route('/route/<int:route_id>')
 def view_route(route_id):
     """Просмотр маршрута"""
-    route = get_route_full(route_id)  # ← берём полную информацию из БД
+    route = get_route_full(route_id)
 
     if route:
-        return render_template('view_route.html', route=route)
+        # Получаем информацию об участниках
+        participant_count = get_participant_count(route_id)
+
+        is_joined = False
+        if 'user_id' in session:
+            is_joined = is_user_joined(session['user_id'], route_id)
+
+        return render_template(
+            'view_route.html',
+            route=route,
+            participant_count=participant_count,
+            is_joined=is_joined
+        )
     else:
         flash('Маршрут не найден', 'error')
         return redirect(url_for('index'))
@@ -429,6 +445,124 @@ def edit_media_page(media_id):
     return render_template('edit_media.html', media=media, point=point)
 
 
+@app.route('/route/<int:route_id>/join', methods=['POST'])
+def join_route_page(route_id):
+    """Запись пользователя на маршрут"""
+    if 'user_id' not in session:
+        flash('Войдите в аккаунт, чтобы записаться на маршрут', 'error')
+        return redirect(url_for('login'))
+
+    user_id = session['user_id']
+
+    # Проверка: нельзя записаться на свой маршрут
+    route = get_route(route_id)
+    if not route:
+        flash('Маршрут не найден', 'error')
+        return redirect(url_for('index'))
+
+    if route['author'] == session['username']:
+        flash('Нельзя записаться на собственный маршрут', 'error')
+        return redirect(url_for('view_route', route_id=route_id))
+
+    # Попытка записаться
+    if join_route(user_id, route_id):
+        flash('Вы записались на маршрут!', 'success')
+    else:
+        flash('Вы уже записаны на этот маршрут', 'info')
+
+    return redirect(url_for('view_route', route_id=route_id))
+
+
+@app.route('/route/<int:route_id>/leave', methods=['POST'])
+def leave_route_page(route_id):
+    """Отписка пользователя от маршрута"""
+    if 'user_id' not in session:
+        flash('Войдите в аккаунт', 'error')
+        return redirect(url_for('login'))
+
+    user_id = session['user_id']
+
+    if leave_route(user_id, route_id):
+        flash('Вы отписались от маршрута', 'success')
+    else:
+        flash('Вы не были записаны на этот маршрут', 'info')
+
+    return redirect(url_for('view_route', route_id=route_id))
+
+
+@app.route('/my-routes')
+def my_routes():
+    """Страница маршрутов, на которые записан пользователь"""
+    if 'user_id' not in session:
+        flash('Войдите в аккаунт', 'error')
+        return redirect(url_for('login'))
+
+    participations = get_user_participations(session['user_id'])
+    return render_template('my_routes.html', participations=participations)
+
+
+@app.route('/point/<int:point_id>/add_media', methods=['GET', 'POST'])
+def add_media_page(point_id):
+    """Одновременное добавление текста и фото к точке (с транзакцией)"""
+
+    if 'user_id' not in session:
+        flash('Войдите в аккаунт', 'error')
+        return redirect(url_for('login'))
+
+    point = get_point(point_id)
+    if not point:
+        flash('Точка не найдена', 'error')
+        return redirect(url_for('index'))
+
+    if not check_route_owner(point['route_id']):
+        return redirect(url_for('index'))
+
+    route_id = point['route_id']
+    saved_filepath = None  # Запоминаем путь к файлу, чтобы удалить при откате
+
+    if request.method == 'POST':
+        text_content = request.form.get('text', '').strip()
+        image_file = request.files.get('image')
+
+        # Проверяем, что хотя бы одно поле заполнено
+        if not text_content and (not image_file or image_file.filename == ''):
+            flash('Заполните хотя бы одно поле: текст или фото', 'error')
+            return redirect(request.url)
+
+        # Сохраняем файл на диск (если есть)
+        image_content = None
+        if image_file and image_file.filename != '':
+            if not allowed_file(image_file.filename):
+                flash('Недопустимый формат файла. Разрешены: png, jpg, jpeg, gif, webp', 'error')
+                return redirect(request.url)
+
+            original_ext = image_file.filename.rsplit('.', 1)[1].lower()
+            unique_filename = f"{uuid.uuid4().hex}.{original_ext}"
+            upload_folder = os.path.join(app.static_folder, 'uploads')
+            saved_filepath = os.path.join(upload_folder, unique_filename)
+            image_file.save(saved_filepath)
+            image_content = f"/static/uploads/{unique_filename}"
+
+        # Вычисляем начальный order_number
+        existing_media = get_point_media(point_id)
+        start_order = len(existing_media) + 1
+
+        # Вызываем функцию с транзакцией
+        if add_media_transaction(point_id, text_content or None, image_content, start_order):
+            flash('Медиа добавлено!', 'success')
+            return redirect(url_for('view_route', route_id=route_id))
+        else:
+            # Транзакция откатилась — удаляем файл с диска
+            if saved_filepath and os.path.exists(saved_filepath):
+                os.remove(saved_filepath)
+                print(f"Файл удалён после отката транзакции: {saved_filepath}")
+
+            flash('Ошибка при добавлении медиа, изменения отменены', 'error')
+            return redirect(request.url)
+
+    return render_template('add_media.html', point=point)
+
+
 if __name__ == '__main__':
     app.run(debug=True)
 
@@ -445,5 +579,18 @@ if __name__ == '__main__':
 # alembic upgrade head - Применяет все неприменённые миграции
 # alembic revision -m "описание" - Создаёт новый файл миграции
 # alembic downgrade -1 - Откатывает последнюю миграцию
+# alembic history - История миграций
 
 # python -m unittest discover tests -v - Запуск тестов
+
+
+# alembic revision -m "add_route_participants_table"
+
+# 0) Именнованные подставновки вместо %s
+# 1) Добавить возможность пользователя записаться на маррут
+# 2) Разобраться со скоростью обработки работы с бд, почему она такая медленная (4-5 и более секунд обрабатывается создание точки и прочего)
+#   2.1) finally: Повторяет слишком часто (возможно он слишком позднно освобождает пул) (Преподаватель предположил)
+#   2.2) НО мне кажется проблема во включённом WireSock Secure Connect (без него примерно за 1 секунду всё обрабатывается)
+# 3) Через алембик сделать миграцию на все новшества бд (когда добавлю возможность пользователя записаться на маршрут)
+# 4) Сделать, чтобы можно было менять текст и картинку одновременно для точки (Это я сказал преподавателю что у меня негде использовать транзакцию и он дал такое задание что бы я потренировался использовать транзакцию)
+# 5) Разобраться как хранить медиа картинки (что например будет если мы для разных точек поставим картинки с одинаковыми названиями, а у нас ведь путь храниться в бд, а картинки в папке проекта)

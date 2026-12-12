@@ -1,8 +1,10 @@
 import unittest
+from unittest.mock import MagicMock, patch
+
 from db.users import register_user
 from db.routes import create_routes
 from db.points import add_point
-from db.media import add_media, get_point_media, update_media_content, delete_media
+from db.media import add_media, get_point_media, update_media_content, delete_media, add_media_transaction
 from db.connection import get_connection
 
 
@@ -73,6 +75,93 @@ class TestMedia(unittest.TestCase):
 
         media_list = get_point_media(self.point_id)
         self.assertEqual(len(media_list), 0)
+
+    def test_add_media_transaction_both(self):
+        """Тест добавления текста и фото в одной транзакции"""
+        result = add_media_transaction(
+            self.point_id,
+            text_content='Test text',
+            image_content='/static/uploads/test.jpg',
+            start_order=1
+        )
+        self.assertTrue(result)
+
+        media_list = get_point_media(self.point_id)
+        self.assertEqual(len(media_list), 2)
+
+    def test_add_media_transaction_text_only(self):
+        """Тест добавления только текста через транзакцию"""
+        result = add_media_transaction(
+            self.point_id,
+            text_content='Only text',
+            image_content=None,
+            start_order=1
+        )
+        self.assertTrue(result)
+
+        media_list = get_point_media(self.point_id)
+        self.assertEqual(len(media_list), 1)
+        self.assertEqual(media_list[0]['media_type'], 'text')
+
+    def test_add_media_transaction_image_only(self):
+        """Тест добавления только фото через транзакцию"""
+        result = add_media_transaction(
+            self.point_id,
+            text_content=None,
+            image_content='/static/uploads/test.jpg',
+            start_order=1
+        )
+        self.assertTrue(result)
+
+        media_list = get_point_media(self.point_id)
+        self.assertEqual(len(media_list), 1)
+        self.assertEqual(media_list[0]['media_type'], 'image')
+
+    def test_add_media_transaction_rollback(self):
+        """
+        Тест отката транзакции
+        Имитируем ошибку на уровне БД — оба INSERT должны откатиться.
+        """
+        # Создаём фейковый курсор, который падает на втором вызове execute
+        mock_cursor = MagicMock()
+        call_count = 0
+
+        def mock_execute(sql, params=None):
+            nonlocal call_count
+            call_count += 1
+            if call_count >= 2:
+                raise Exception("Имитация ошибки БД для теста отката")
+            return 1  # Возвращаем как будто 1 строка затронута
+
+        mock_cursor.execute = mock_execute
+        mock_cursor.lastrowid = 1
+        mock_cursor.rowcount = 1
+
+        # Создаём фейковое соединение
+        mock_connection = MagicMock()
+        mock_connection.cursor.return_value = mock_cursor
+
+        # Подменяем get_connection в модуле db.media
+        with patch('db.media.get_connection', return_value=mock_connection):
+            result = add_media_transaction(
+                self.point_id,
+                text_content='Should rollback',
+                image_content='/static/uploads/rollback_test.jpg',
+                start_order=1
+            )
+
+        # Проверяем, что функция вернула False (откат)
+        self.assertFalse(result, "Функция должна вернуть False при ошибке")
+
+        # Проверяем, что rollback был вызван
+        mock_connection.rollback.assert_called_once()
+
+        # Проверяем, что commit НЕ был вызван
+        mock_connection.commit.assert_not_called()
+
+        # Проверяем, что в БД ничего не добавилось
+        media_list = get_point_media(self.point_id)
+        self.assertEqual(len(media_list), 0, "Транзакция должна была откатиться!")
 
 
 if __name__ == '__main__':

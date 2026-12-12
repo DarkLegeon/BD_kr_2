@@ -20,8 +20,16 @@ def create_routes(user_id, city, title, short_description):
     cursor = None
     try:
         cursor = connection.cursor()
-        sql = "INSERT INTO routes (user_id, city, title, short_description) VALUES (%s, %s, %s, %s)"
-        cursor.execute(sql, (user_id, city, title, short_description))
+        sql = """
+            INSERT INTO routes (user_id, city, title, short_description)
+            VALUES (%(user_id)s, %(city)s, %(title)s, %(short_description)s)
+        """
+        cursor.execute(sql, {
+            "user_id": user_id,
+            "city": city,
+            "title": title,
+            "short_description": short_description
+        })
 
         connection.commit()
         return cursor.lastrowid
@@ -44,16 +52,17 @@ def get_route(route_id):
     cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
-        sql = """SELECT r.id, r.city, r.title, r.short_description, r.created_at, u.username AS author
-                    FROM routes r
-                    JOIN users u ON r.user_id = u.id
-                    WHERE r.id = %s
-                    """
-        cursor.execute(sql, (route_id,))
+        sql = """
+            SELECT r.id, r.city, r.title, r.short_description, r.created_at, u.username AS author
+            FROM routes r
+            JOIN users u ON r.user_id = u.id
+            WHERE r.id = %(route_id)s
+        """
+        cursor.execute(sql, {"route_id": route_id})
 
         return cursor.fetchone()
     except Exception as e:
-        print(f"Ошибка при поиске информации о маршруте: {e}")
+        print(f"Ошибка при получении информации о маршруте: {e}")
         return None
     finally:
         if cursor:
@@ -89,14 +98,16 @@ def get_all_routes():
     cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
-        sql = """SELECT r.id, r.city, r.title, r.short_description, r.created_at, u.username AS author 
-                 FROM routes r
-                JOIN users u ON r.user_id = u.id
-                ORDER BY r.created_at DESC"""
+        sql = """
+            SELECT r.id, r.city, r.title, r.short_description, r.created_at, u.username AS author
+            FROM routes r
+            JOIN users u ON r.user_id = u.id
+            ORDER BY r.created_at DESC
+        """
         cursor.execute(sql)
         return cursor.fetchall()
     except Exception as e:
-        print(f"Ошибка при поиске информации о маршрутах: {e}")
+        print(f"Ошибка при получении маршрутов: {e}")
         return []
     finally:
         if cursor:
@@ -114,15 +125,16 @@ def get_user_routes(user_id):
     cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
-        sql = """SELECT r.id, r.city, r.title, r.short_description, r.created_at, u.username AS author
-                    FROM routes r
-                    JOIN users u ON r.user_id = u.id
-                    WHERE r.user_id = %s
-                    """
-        cursor.execute(sql, (user_id,))
+        sql = """
+            SELECT r.id, r.city, r.title, r.short_description, r.created_at, u.username AS author
+            FROM routes r
+            JOIN users u ON r.user_id = u.id
+            WHERE r.user_id = %(user_id)s
+        """
+        cursor.execute(sql, {"user_id": user_id})
         return cursor.fetchall()
     except Exception as e:
-        print(f"Ошибка при поиске информации о маршрутах пользователя: {e}")
+        print(f"Ошибка при получении маршрутов пользователя: {e}")
         return []
     finally:
         if cursor:
@@ -142,11 +154,19 @@ def update_route(route_id, title, short_description):
     cursor = None
     try:
         cursor = connection.cursor()
-        sql = """UPDATE routes SET title = %s, short_description = %s WHERE id = %s"""
-        cursor.execute(sql, (title, short_description, route_id))
+        sql = """
+            UPDATE routes
+            SET title = %(title)s, short_description = %(short_description)s
+            WHERE id = %(route_id)s
+        """
+        cursor.execute(sql, {
+            "title": title,
+            "short_description": short_description,
+            "route_id": route_id
+        })
 
         connection.commit()
-        return cursor.rowcount > 0 # Хотя бы 1 строка была обновлена
+        return cursor.rowcount > 0
     except Exception as e:
         print(f"Ошибка при изменении названия и описания маршрута: {e}")
         return False
@@ -166,11 +186,14 @@ def delete_route(route_id):
     cursor = None
     try:
         cursor = connection.cursor()
-        sql = """DELETE FROM routes WHERE id = %s"""
-        cursor.execute(sql, (route_id,))
+        sql = """
+            DELETE FROM routes
+            WHERE id = %(route_id)s
+        """
+        cursor.execute(sql, {"route_id": route_id})
 
         connection.commit()
-        return cursor.rowcount > 0 # Хотя бы 1 строка была обновлена
+        return cursor.rowcount > 0
     except Exception as e:
         print(f"Ошибка при удалении маршрута: {e}")
         return False
@@ -198,18 +221,17 @@ def search_routes(city=None, query=None):
             JOIN users u ON r.user_id = u.id
         """
         if city and query:
-            sql += f" WHERE r.city LIKE %(city)s AND r.short_description LIKE %(query)s"
+            sql += " WHERE r.city LIKE %(city)s AND r.short_description LIKE %(query)s"
             params["city"] = f"%{city}%"
             params["query"] = f"%{query}%"
         elif city:
-            sql += f" WHERE r.city LIKE %(city)s"
+            sql += " WHERE r.city LIKE %(city)s"
             params["city"] = f"%{city}%"
         elif query:
-            sql += f" WHERE r.short_description LIKE %(query)s"
+            sql += " WHERE r.short_description LIKE %(query)s"
             params["query"] = f"%{query}%"
-        else:
-            sql = sql
-        sql += f" ORDER BY r.created_at DESC"
+
+        sql += " ORDER BY r.created_at DESC"
 
         cursor.execute(sql, params)
         return cursor.fetchall()
@@ -232,8 +254,11 @@ def get_route_owner(route_id):
     cursor = None
     try:
         cursor = connection.cursor()
-        sql = "SELECT user_id FROM routes WHERE id = %s"
-        cursor.execute(sql, (route_id,))
+        sql = """
+            SELECT user_id FROM routes
+            WHERE id = %(route_id)s
+        """
+        cursor.execute(sql, {"route_id": route_id})
         result = cursor.fetchone()
         return result[0] if result else None
     except Exception as e:
@@ -259,13 +284,18 @@ def update_route_full(route_id, title, city, short_description):
     try:
         cursor = connection.cursor()
         sql = """
-            UPDATE routes 
-            SET title = %s, city = %s, short_description = %s 
-            WHERE id = %s
+            UPDATE routes
+            SET title = %(title)s, city = %(city)s, short_description = %(short_description)s
+            WHERE id = %(route_id)s
         """
-        cursor.execute(sql, (title, city, short_description, route_id))
+        cursor.execute(sql, {
+            "title": title,
+            "city": city,
+            "short_description": short_description,
+            "route_id": route_id
+        })
         connection.commit()
-        return cursor.rowcount > 0
+        return True
     except Exception as e:
         print(f"Ошибка при обновлении маршрута: {e}")
         return False

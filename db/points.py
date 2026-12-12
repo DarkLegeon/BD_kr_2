@@ -18,8 +18,16 @@ def add_point(route_id, order_number, name, description):
     cursor = None
     try:
         cursor = connection.cursor()
-        sql = "INSERT INTO route_points (route_id, order_number, name, description) VALUES (%s, %s, %s, %s)"
-        cursor.execute(sql, (route_id, order_number, name, description))
+        sql = """
+            INSERT INTO route_points (route_id, order_number, name, description)
+            VALUES (%(route_id)s, %(order_number)s, %(name)s, %(description)s)
+        """
+        cursor.execute(sql, {
+            "route_id": route_id,
+            "order_number": order_number,
+            "name": name,
+            "description": description
+        })
 
         connection.commit()
         return cursor.lastrowid
@@ -42,8 +50,12 @@ def get_points(route_id):
     cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
-        sql = "SELECT * FROM route_points WHERE route_id = %s ORDER BY order_number"
-        cursor.execute(sql, (route_id,))
+        sql = """
+            SELECT * FROM route_points
+            WHERE route_id = %(route_id)s
+            ORDER BY order_number
+        """
+        cursor.execute(sql, {"route_id": route_id})
 
         return cursor.fetchall()
     except Exception as e:
@@ -67,11 +79,19 @@ def update_point(point_id, name, description):
     cursor = None
     try:
         cursor = connection.cursor()
-        sql = "UPDATE route_points SET name = %s, description = %s WHERE id = %s"
-        cursor.execute(sql, (name, description, point_id))
+        sql = """
+            UPDATE route_points
+            SET name = %(name)s, description = %(description)s
+            WHERE id = %(point_id)s
+        """
+        cursor.execute(sql, {
+            "name": name,
+            "description": description,
+            "point_id": point_id
+        })
 
         connection.commit()
-        return cursor.rowcount > 0 # Хотя бы 1 строка была обновлена
+        return cursor.rowcount > 0
     except Exception as e:
         print(f"Ошибка при обновлении названия и описания точки маршрута: {e}")
         return False
@@ -83,7 +103,7 @@ def update_point(point_id, name, description):
 
 def delete_point(point_id):
     """
-    Удаление очки маршрута
+    Удаление точки маршрута
     :param point_id: id точки
     :return: True/False
     """
@@ -91,8 +111,11 @@ def delete_point(point_id):
     cursor = None
     try:
         cursor = connection.cursor()
-        sql = "DELETE FROM route_points WHERE id = %s"
-        cursor.execute(sql, (point_id,))
+        sql = """
+            DELETE FROM route_points
+            WHERE id = %(point_id)s
+        """
+        cursor.execute(sql, {"point_id": point_id})
 
         connection.commit()
         return cursor.rowcount > 0
@@ -115,8 +138,11 @@ def get_point(point_id):
     cursor = None
     try:
         cursor = connection.cursor(dictionary=True)
-        sql = "SELECT * FROM route_points WHERE id = %s"
-        cursor.execute(sql, (point_id,))
+        sql = """
+            SELECT * FROM route_points
+            WHERE id = %(point_id)s
+        """
+        cursor.execute(sql, {"point_id": point_id})
 
         return cursor.fetchone()
     except Exception as e:
@@ -141,11 +167,15 @@ def update_point_full(point_id, name, description):
     try:
         cursor = connection.cursor()
         sql = """
-            UPDATE route_points 
-            SET name = %s, description = %s 
-            WHERE id = %s
+            UPDATE route_points
+            SET name = %(name)s, description = %(description)s
+            WHERE id = %(point_id)s
         """
-        cursor.execute(sql, (name, description, point_id))
+        cursor.execute(sql, {
+            "name": name,
+            "description": description,
+            "point_id": point_id
+        })
         connection.commit()
         return True
     except Exception as e:

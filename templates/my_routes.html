@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Мои экскурсии - Экскурсовод{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <h2>Мои экскурсии</h2>
+        <p class="text-muted">Маршруты, на которые вы записались</p>
+
+        {% if participations %}
+            <div class="row">
+                {% for p in participations %}
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ p.title }}</h5>
+                            <p class="card-text text-muted">📍 {{ p.city }}</p>
+                            <p class="card-text">{{ p.short_description }}</p>
+                            <p class="card-text">
+                                <small class="text-muted">
+                                    👤 Автор: <strong>{{ p.author }}</strong><br>
+                                    📅 Записались: {{ p.joined_at.strftime('%d.%m.%Y %H:%M') if p.joined_at else 'неизвестно' }}
+                                </small>
+                            </p>
+                            {% if p.comment %}
+                                <p class="card-text"><small>💬 {{ p.comment }}</small></p>
+                            {% endif %}
+                            <a href="{{ url_for('view_route', route_id=p.route_id) }}"
+                               class="btn btn-primary btn-sm">
+                                Посмотреть маршрут
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                Вы ещё не записались ни на один маршрут.
+                <a href="{{ url_for('index') }}">Посмотреть доступные маршруты</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

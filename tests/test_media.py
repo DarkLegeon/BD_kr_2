@@ -127,15 +127,15 @@ class TestMedia(unittest.TestCase):
         call_count = 0
 
         def mock_execute(sql, params=None):
-            nonlocal call_count
+            nonlocal call_count # Внешняя переменная, которую функция будет менять, а не создавать свою локальную
             call_count += 1
-            if call_count >= 2:
+            if call_count >= 2: # Когда делаем 2 инсерт, то кидаем ошибку
                 raise Exception("Имитация ошибки БД для теста отката")
             return 1  # Возвращаем как будто 1 строка затронута
 
         mock_cursor.execute = mock_execute
-        mock_cursor.lastrowid = 1
-        mock_cursor.rowcount = 1
+        mock_cursor.lastrowid = 1 # ID последней вставленной строки
+        mock_cursor.rowcount = 1 # Количество затронутых строк
 
         # Создаём фейковое соединение
         mock_connection = MagicMock()

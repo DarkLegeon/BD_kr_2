@@ -1,7 +1,7 @@
 """add_route_participants_table
 
-Revision ID: 99f8a34b0407
-Revises: ad168ca784f3
+Revision ID: 002
+Revises: 001
 Create Date: 2026-12-12 14:06:42.729377
 
 """
@@ -12,8 +12,8 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '002'
-down_revision: Union[str, Sequence[str], None] = '001'
+revision: str = '002' # Уникальный ID этой миграции
+down_revision: Union[str, Sequence[str], None] = '001' # ID предыдущей миграции (миграция знает какая была до неё)
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -27,21 +27,21 @@ class TestUsers(unittest.TestCase):
     def test_register_success(self):
         """Тест успешной регистрации"""
         user_id = register_user('test_user1', 'test1@mail.ru', 'password123')
-        self.assertIsNotNone(user_id)
-        self.assertIsInstance(user_id, int)
-        self.assertGreater(user_id, 0)
+        self.assertIsNotNone(user_id) # Не пусто
+        self.assertIsInstance(user_id, int) # Является ли он объектом нужного класса
+        self.assertGreater(user_id, 0) # Первый больше второго
 
     def test_register_duplicate_username(self):
         """Тест: нельзя зарегистрировать двух пользователей с одинаковым логином"""
         register_user('test_user2', 'test2@mail.ru', 'password123')
         result = register_user('test_user2', 'test3@mail.ru', 'password123')
-        self.assertIsNone(result)
+        self.assertIsNone(result) # Пусто
 
     def test_register_duplicate_email(self):
         """Тест: нельзя зарегистрировать двух пользователей с одинаковым email"""
         register_user('test_user3', 'test4@mail.ru', 'password123')
         result = register_user('test_user4', 'test4@mail.ru', 'password123')
-        self.assertIsNone(result)
+        self.assertIsNone(result) # Пусто
 
     def test_login_success(self):
         """Тест успешного входа"""
